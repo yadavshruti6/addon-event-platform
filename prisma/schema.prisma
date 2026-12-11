@@ -1,0 +1,156 @@
+// Event Management & Registration Platform — Prisma schema (PostgreSQL)
+// Organizations own events; every query is scoped by orgId on the server.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EventMode {
+  ONLINE
+  OFFLINE
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  CANCELLED
+}
+
+enum FieldType {
+  short_text
+  long_text
+  email
+  phone
+  number
+  dropdown
+  radio
+  checkbox
+  date
+}
+
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  logo         String?  @db.Text // base64 data URI (<= 2 MB)
+  description  String?  @db.Text
+  isAdmin      Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  events       Event[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Event {
+  id                 String      @id @default(cuid())
+  orgId              String
+  org                Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  slug               String      @unique
+  name               String
+  description        String      @db.Text
+  category           String
+  date               DateTime
+  startTime          String // "HH:MM"
+  endTime            String // "HH:MM"
+  venue              String
+  location           String
+  mode               EventMode   @default(OFFLINE)
+  organizerName      String
+  organizerEmail     String
+  organizerPhone     String
+  contactInfo        String?     @db.Text
+  banner             String?     @db.Text // base64 data URI (<= 2 MB)
+  logo               String?     @db.Text // base64 data URI (<= 2 MB)
+  status             EventStatus @default(DRAFT)
+  registrationStart  DateTime?
+  registrationEnd    DateTime?
+  maxRegistrations   Int?
+  // Landing page config (JSON): { template, theme, sections[] }
+  // sections: [{ id, type, title, visible, content?, items? }]
+  landingPage        Json        @default("{}")
+  formFields         FormField[]
+  ticketCategories   TicketCategory[]
+  registrations      Registration[]
+  emailLogs          EmailLog[]
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  @@index([orgId])
+  @@index([slug])
+  @@index([status])
+}
+
+model FormField {
+  id          String    @id @default(cuid())
+  eventId     String
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  key         String // stable key, e.g. "fullName", "college"
+  label       String
+  type        FieldType
+  required    Boolean   @default(false)
+  options     Json? // string[] for dropdown / radio / checkbox
+  placeholder String?
+  order       Int       @default(0)
+  isBuiltIn   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([eventId, key])
+  @@index([eventId])
+}
+
+model TicketCategory {
+  id            String         @id @default(cuid())
+  eventId       String
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?        @db.Text
+  quantity      Int
+  order         Int            @default(0)
+  registrations Registration[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([eventId])
+}
+
+model Registration {
+  id               String         @id @default(cuid())
+  eventId          String
+  event            Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketCategoryId String
+  ticketCategory   TicketCategory @relation(fields: [ticketCategoryId], references: [id])
+  registrationId   String         @unique // human-readable, e.g. EVT-20261208-A1B2C3
+  // Denormalised for fast search/filter; also present inside `data`.
+  name             String
+  email            String
+  phone            String
+  data             Json // { [fieldKey]: value } — every submitted field
+  createdAt        DateTime       @default(now())
+
+  @@index([eventId])
+  @@index([eventId, ticketCategoryId])
+  @@index([eventId, email])
+}
+
+model EmailLog {
+  id             String   @id @default(cuid())
+  eventId        String?
+  event          Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  registrationId String?
+  to             String
+  subject        String
+  body           String   @db.Text
+  status         String   @default("LOGGED") // LOGGED (sandbox) or SENT (SMTP)
+  createdAt      DateTime @default(now())
+
+  @@index([eventId])
+}
