@@ -5,7 +5,7 @@ landing pages, collect registrations through dynamic forms, and manage everythin
 from a dashboard. Built as the take-home hiring assignment for **Addon Shareware
 Private Limited** (received 8 Dec 2026, due 11 Dec 2026).
 
-**Live demo:** _(deployment link added after the production database is provisioned — see "Deployment status" below)_
+**Live demo:** https://addon-event-platform.vercel.app — deployed on Vercel with a Neon PostgreSQL database. Seeded demo event: TechFest 2027.
 
 ## What it does (end to end)
 
@@ -165,8 +165,8 @@ Bonus implemented:
 ## Deployment status
 
 - **GitHub:** https://github.com/yadavshruti6/addon-event-platform (public)
-- **Live deployment:** pending — the app is fully working locally; production needs a Neon PostgreSQL database, whose connection string is set as `DATABASE_URL` in Vercel. The Vercel project will be linked to this repo and deployed once the database is provisioned.
-- **Demo video:** pending — a 3–5 minute walkthrough will be recorded once the live deployment is up.
+- **Live deployment:** https://addon-event-platform.vercel.app (Vercel + Neon PostgreSQL, verified live 11 Dec 2026).
+- **Demo video:** not recorded; the live deployment above is the demo.
 
 ## Project structure
 
